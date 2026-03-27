@@ -14,6 +14,20 @@ from flask import Flask, render_template, request, jsonify, Response, stream_wit
 
 app = Flask(__name__)
 
+# ─────────────────────────────────────────────
+# AGENT METADATA (used by SSE stream & UI)
+# ─────────────────────────────────────────────
+AGENT_META = {
+    "planner":              {"label": "Planner",              "icon": "🧠",  "desc": "Orchestrating the agent sequence"},
+    "sequence_analyzer":    {"label": "Sequence Analyzer",    "icon": "🔬",  "desc": "Analyzing amino acid composition & length"},
+    "functional_annotator": {"label": "Functional Annotator", "icon": "📋",  "desc": "Querying InterPro for domain annotation"},
+    "structure_predictor":  {"label": "Structure Predictor",  "icon": "🏗️", "desc": "Running ESMFold for 3D structure prediction"},
+    "property_evaluator":   {"label": "Property Evaluator",   "icon": "📊",  "desc": "Predicting thermostability & solubility"},
+    "mutation_designer":    {"label": "Mutation Designer",    "icon": "🧬",  "desc": "Designing point mutations via LLM"},
+    "critic":               {"label": "Critic",               "icon": "⚖️", "desc": "Reviewing and validating proposed mutations"},
+    "reporter":             {"label": "Reporter",             "icon": "📝",  "desc": "Compiling the final lab notebook report"},
+}
+
 
 def call_llm(system_prompt, user_content):
     """Call OpenRouter with a DeepSeek model."""
@@ -620,25 +634,33 @@ def run_stream():
 
         while state['next_agent'] != "done" and steps < max_steps:
             current = state['next_agent']
+            meta = AGENT_META.get(current, {"label": current, "icon": "🤖", "desc": ""})
 
-            # Send current agent status to browser
-            yield f"data: {{\"agent\": \"{current}\", \"status\": \"running\"}}\n\n"
+            # Snapshot history/log length before agent runs
+            hist_before = len(state.get('history', []))
+            log_before  = len(state.get('log', []))
+
+            # Emit "running" event with label + description for card creation
+            yield f"data: {json.dumps({'agent': current, 'status': 'running', 'label': meta['label'], 'icon': meta['icon'], 'description': meta['desc'], 'step': steps})}\n\n"
 
             if current in agent_map:
                 state = agent_map[current](state)
             else:
                 break
 
-            # Send completion status
-            yield f"data: {{\"agent\": \"{current}\", \"status\": \"done\"}}\n\n"
+            # Collect new log/history lines produced by the agent
+            new_hist = state.get('history', [])[hist_before:]
+            new_logs = state.get('log', [])[log_before:]
+            summary  = new_hist[-1] if new_hist else ""
+            next_agent = state.get('next_agent', 'done')
+
+            # Emit "done" event with summary, log snippets, and next agent
+            yield f"data: {json.dumps({'agent': current, 'status': 'done', 'summary': summary, 'logs': new_logs[:6], 'next': next_agent})}\n\n"
             steps += 1
 
-        # Send final state as JSON when done
-        import json
-        yield f"data: {{\"agent\": \"done\", \"status\": \"done\", \"redirect\": \"/results\"}}\n\n"
-
-        # Store result in session
+        # Store result then signal completion
         app.config['LAST_RESULT'] = state
+        yield f"data: {json.dumps({'agent': 'done', 'status': 'done', 'redirect': '/results'})}\n\n"
 
     return Response(stream_with_context(generate()), mimetype="text/event-stream")
 
