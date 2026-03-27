@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enzyme Engineering Results</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0f1117;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .navbar {
+            background-color: #1a1d27;
+            border-bottom: 1px solid #2e3250;
+        }
+
+        .navbar-brand {
+            color: #7c83fd !important;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .card {
+            background-color: #1a1d27;
+            border: 1px solid #2e3250;
+            border-radius: 12px;
+        }
+
+        .card-header {
+            background-color: #22263a;
+            border-bottom: 1px solid #2e3250;
+            border-radius: 12px 12px 0 0 !important;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .badge-approved {
+            background-color: #1a472a;
+            color: #4ade80;
+            border: 1px solid #4ade80;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-rejected {
+            background-color: #4a1a1a;
+            color: #f87171;
+            border: 1px solid #f87171;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .report-box {
+            background-color: #12151f;
+            border-left: 4px solid #7c83fd;
+            border-radius: 8px;
+            padding: 20px;
+            white-space: pre-wrap;
+            font-size: 0.92rem;
+            line-height: 1.7;
+            color: #d0d4f0;
+        }
+
+        .mutation-box {
+            background-color: #12151f;
+            border-left: 4px solid #34d399;
+            border-radius: 8px;
+            padding: 20px;
+            white-space: pre-wrap;
+            font-size: 0.92rem;
+            line-height: 1.7;
+            color: #d0f0e8;
+        }
+
+        .history-item {
+            background-color: #12151f;
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #a0a8c0;
+            border-left: 3px solid #2e3250;
+        }
+
+        .history-item.planner     { border-left-color: #7c83fd; }
+        .history-item.mutation    { border-left-color: #34d399; }
+        .history-item.critic      { border-left-color: #f59e0b; }
+        .history-item.reporter    { border-left-color: #60a5fa; }
+
+        .agent-icon {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 28px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        .icon-planner    { background-color: #7c83fd33; color: #7c83fd; }
+        .icon-mutation   { background-color: #34d39933; color: #34d399; }
+        .icon-critic     { background-color: #f59e0b33; color: #f59e0b; }
+        .icon-reporter   { background-color: #60a5fa33; color: #60a5fa; }
+        .icon-default    { background-color: #2e325033; color: #a0a8c0; }
+
+        .stat-card {
+            background-color: #12151f;
+            border: 1px solid #2e3250;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #7c83fd;
+        }
+
+        .stat-label {
+            font-size: 0.78rem;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-back {
+            background-color: #7c83fd;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 24px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .btn-back:hover {
+            background-color: #6366f1;
+            color: white;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #6b7280;
+            margin-bottom: 12px;
+        }
+
+        .goal-tag {
+            background-color: #1e2a3a;
+            color: #60a5fa;
+            border: 1px solid #2563eb44;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg px-4 py-3">
+    <span class="navbar-brand">🧬 Enzyme Engineering Planner</span>
+    <div class="ms-auto">
+        <a href="/" class="btn-back">← New Analysis</a>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    <!-- Header Row -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1" style="color:#e0e0e0;">Analysis Complete</h2>
+            <p class="text-muted mb-0" style="font-size:0.9rem;">
+                Goal: <span class="goal-tag">{{ state.get('goal', 'N/A') }}</span>
+                 |  Sequence Length: <strong style="color:#7c83fd;">{{ state.get('original_sequence', '')|length }} aa</strong>
+            </p>
+        </div>
+        <div>
+            {% if state.get('critic_verdict') == 'APPROVED' %}
+                <span class="badge-approved">✅ Design Approved</span>
+            {% elif state.get('critic_verdict') == 'REJECTED' %}
+                <span class="badge-rejected">⚠️ Max Iterations Reached</span>
+            {% else %}
+                <span class="badge-rejected">⚙️ In Progress</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ state.get('history', [])|length }}</div>
+                <div class="stat-label">Agent Steps</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ state.get('iteration', 1) }}</div>
+                <div class="stat-label">Design Rounds</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value" style="color:#34d399;">
+                    {{ state.get('metadata', {}).get('thermostability', 'N/A') }}
+                </div>
+                <div class="stat-label">Thermostability</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="stat-value" style="color:#60a5fa;">
+                    {{ state.get('metadata', {}).get('solubility', 'N/A') }}
+                </div>
+                <div class="stat-label">Solubility</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D Structure Viewer -->
+    {% if state.metadata.structure and state.metadata.structure.status == 'success' %}
+    <div class="card mb-4" style="overflow: visible;">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span style="color:#34d399;">🧬</span> Predicted Structure (ESMFold)
+            <span style="margin-left: auto; font-size: 0.75rem; color: #6b7280; font-weight: 400;">
+                {{ state.metadata.structure.pdb_file }} &nbsp;·&nbsp; {{ state.metadata.structure.length }} residues
+            </span>
+        </div>
+        <div style="position: relative;">
+            <!-- Viewer -->
+            <div id="viewer-container" style="width: 100%; height: 520px; border-radius: 0 0 12px 12px; overflow: hidden; position: relative;">
+                <div id="structure-viewer" style="width: 100%; height: 100%;"></div>
+
+                <!-- Legend overlay -->
+                <div style="position: absolute; bottom: 14px; left: 14px; background: rgba(10,12,20,0.82); backdrop-filter: blur(4px); padding: 10px 14px; border-radius: 8px; font-size: 0.78rem; color: #c0c4d8; pointer-events: none; border: 1px solid #2e3250;">
+                    <div style="margin-bottom: 5px; font-weight: 600; color: #e0e0e0;">Controls</div>
+                    <div>🖱 Drag &nbsp;·&nbsp; Rotate</div>
+                    <div>🖱 Scroll &nbsp;·&nbsp; Zoom</div>
+                    <div style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #2e3250;">
+                        <span style="display:inline-block; width:9px; height:9px; background:#ff4444; border-radius:50%; margin-right:5px;"></span>Mutation hotspot
+                    </div>
+                    <div style="color:#6b7280; margin-top:3px;">Click red sphere for details</div>
+                </div>
+
+                <!-- Hotspot counter badge -->
+                <div id="hotspot-counter" style="position: absolute; top: 14px; left: 14px; background: rgba(255,68,68,0.15); border: 1px solid #ff4444; padding: 5px 12px; border-radius: 20px; font-size: 0.78rem; color: #ff7777; pointer-events: none;"></div>
+            </div>
+
+            <!-- Click-detail panel (shown on hotspot click) -->
+            <div id="mutation-panel" style="display:none; position: absolute; top: 14px; right: 14px; width: 270px; background: rgba(18,21,31,0.97); border: 1px solid #7c83fd55; border-radius: 12px; padding: 16px; font-size: 0.85rem; z-index: 20; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <span id="panel-notation" style="color:#7c83fd; font-weight:700; font-size:1rem;">—</span>
+                    <button onclick="closeMutationPanel()" style="background:none; border:none; color:#6b7280; cursor:pointer; font-size:1.1rem; line-height:1; padding:0;">✕</button>
+                </div>
+                <div id="panel-effect" style="margin-bottom:10px;"></div>
+                <div id="panel-rationale" style="color:#a0a8c0; line-height:1.6; font-size:0.82rem; margin-bottom:12px;"></div>
+                <div id="panel-scores" style="display:flex; gap:8px;"></div>
+                <!-- Mutation nav arrows -->
+                <div id="panel-nav" style="display:flex; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid #2e3250;">
+                    <button id="btn-prev" onclick="navMutation(-1)" style="background:#22263a; border:1px solid #2e3250; color:#a0a8c0; border-radius:6px; padding:4px 12px; cursor:pointer; font-size:0.8rem;">← Prev</button>
+                    <span id="panel-index" style="color:#6b7280; font-size:0.78rem; align-self:center;"></span>
+                    <button id="btn-next" onclick="navMutation(1)" style="background:#22263a; border:1px solid #2e3250; color:#a0a8c0; border-radius:6px; padding:4px 12px; cursor:pointer; font-size:0.8rem;">Next →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mutation-data"
+        data-mutations='{{ state.get("proposed_mutations", []) | tojson }}'
+        style="display:none;">
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+    <script>
+    $(document).ready(function() {
+        var container = document.getElementById("structure-viewer");
+        container.style.width  = "100%";
+        container.style.height = "520px";
+        container.style.position = "relative";
+
+        let viewer = $3Dmol.createViewer(container, {
+            backgroundColor: "#1a1a2e",
+            antialias: true
+        });
+
+        // ── Parse mutations ──────────────────────────────────────────
+        let mutationsRaw = document.getElementById("mutation-data").dataset.mutations;
+        let mutations = [];
+        let mutationMap = {};   // position (int) -> mutation object
+
+        try {
+            let parsed = JSON.parse(mutationsRaw);
+            if (Array.isArray(parsed)) mutations = parsed;
+        } catch(e) {}
+
+        if (mutations.length > 0) {
+            mutations.forEach(function(m) {
+                if (m.position) mutationMap[parseInt(m.position)] = m;
+            });
+        } else {
+            // Fallback: extract positions from notation strings
+            const rx = /[A-Z](\d+)[A-Z]/g;
+            let m;
+            while ((m = rx.exec(mutationsRaw)) !== null) {
+                const pos = parseInt(m[1]);
+                mutationMap[pos] = { position: pos, notation: m[0] };
+            }
+        }
+
+        const positions = Object.keys(mutationMap).map(Number);
+        let selectedPos = null;
+
+        // Update counter badge
+        const counter = document.getElementById("hotspot-counter");
+        if (positions.length > 0) {
+            counter.textContent = positions.length + " mutation" + (positions.length > 1 ? "s" : "") + " mapped";
+        }
+
+        // ── Render helpers ───────────────────────────────────────────
+        function renderStyles(highlightPos) {
+            viewer.setStyle({}, { cartoon: { color: "spectrum" } });
+            positions.forEach(function(p) {
+                const isSelected = (p === highlightPos);
+                viewer.addStyle(
+                    { resi: p },
+                    { sphere: { color: isSelected ? "#ffffff" : "#ff4444",
+                                radius: isSelected ? 1.35 : 1.0,
+                                opacity: 0.95 } }
+                );
+            });
+            viewer.render();
+        }
+
+        // ── Info panel ───────────────────────────────────────────────
+        const effectColors = {
+            thermostability: "#f59e0b",
+            solubility:      "#60a5fa",
+            activity:        "#34d399",
+            specificity:     "#a78bfa"
+        };
+
+        function showMutationPanel(pos) {
+            selectedPos = parseInt(pos);
+            const m = mutationMap[selectedPos];
+            if (!m) return;
+
+            const idx = positions.indexOf(selectedPos);
+            document.getElementById("panel-notation").textContent = m.notation || ("Position " + selectedPos);
+            document.getElementById("panel-index").textContent = (idx + 1) + " / " + positions.length;
+
+            const effect = (m.expected_effect || "").toLowerCase();
+            const col = effectColors[effect] || "#e0e0e0";
+            document.getElementById("panel-effect").innerHTML =
+                `<span style="background:${col}22;color:${col};border:1px solid ${col}55;
+                 padding:3px 11px;border-radius:20px;font-size:0.76rem;font-weight:600;
+                 text-transform:capitalize;">${m.expected_effect || "Unknown"}</span>`;
+
+            document.getElementById("panel-rationale").textContent =
+                m.rationale || "No rationale provided.";
+
+            let scores = "";
+            if (m.thermo_score !== undefined) {
+                const sign = m.thermo_score >= 0 ? "+" : "";
+                scores += `<div style="flex:1;background:#12151f;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="color:#f59e0b;font-weight:700;font-size:1rem;">${sign}${m.thermo_score}</div>
+                    <div style="color:#6b7280;font-size:0.68rem;text-transform:uppercase;letter-spacing:.05em;">Thermo Δ</div>
+                </div>`;
+            }
+            if (m.solubility_score !== undefined) {
+                const sign = m.solubility_score >= 0 ? "+" : "";
+                scores += `<div style="flex:1;background:#12151f;border-radius:6px;padding:8px;text-align:center;">
+                    <div style="color:#60a5fa;font-weight:700;font-size:1rem;">${sign}${m.solubility_score}</div>
+                    <div style="color:#6b7280;font-size:0.68rem;text-transform:uppercase;letter-spacing:.05em;">Solubility Δ</div>
+                </div>`;
+            }
+            document.getElementById("panel-scores").innerHTML = scores;
+
+            const panel = document.getElementById("mutation-panel");
+            panel.style.display = "block";
+
+            // Disable nav arrows at boundaries
+            document.getElementById("btn-prev").disabled = (idx === 0);
+            document.getElementById("btn-next").disabled = (idx === positions.length - 1);
+
+            renderStyles(selectedPos);
+        }
+
+        window.closeMutationPanel = function() {
+            document.getElementById("mutation-panel").style.display = "none";
+            selectedPos = null;
+            renderStyles(null);
+        };
+
+        window.navMutation = function(dir) {
+            const idx = positions.indexOf(selectedPos);
+            const next = positions[idx + dir];
+            if (next !== undefined) showMutationPanel(next);
+        };
+
+        // ── Load PDB & wire up clicks ────────────────────────────────
+        $.ajax({
+            url: "/static/{{ state.metadata.structure.pdb_file }}",
+            success: function(data) {
+                viewer.addModel(data, "pdb");
+                renderStyles(null);
+
+                // Labels for hotspots
+                positions.forEach(function(pos) {
+                    viewer.addLabel(String(pos), {
+                        position: { resi: pos },
+                        backgroundColor: "#cc2222",
+                        fontColor: "white",
+                        fontSize: 11,
+                        borderThickness: 0,
+                        inFront: true
+                    });
+                });
+
+                // Click anywhere on the structure
+                viewer.setClickable({}, true, function(atom) {
+                    const clickedPos = parseInt(atom.resi);
+                    if (mutationMap[clickedPos]) {
+                        showMutationPanel(clickedPos);
+                    } else {
+                        closeMutationPanel();
+                    }
+                });
+
+                viewer.zoomTo();
+                viewer.render();
+                setTimeout(function() {
+                    viewer.resize();
+                    viewer.render();
+                    viewer.zoom(1.2, 500);
+                }, 300);
+            },
+            error: function() {
+                document.getElementById("structure-viewer").innerHTML =
+                    '<p style="color:#f87171;padding:20px;">Failed to load structure file.</p>';
+            }
+        });
+    });
+    </script>
+    {% endif %}
+
+    <!-- Final Report -->
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span style="color:#7c83fd;">📋</span> Final Report
+        </div>
+        <div class="card-body">
+            <p class="section-title">Generated by Reporter Agent</p>
+            <div class="report-box">{{ state.get('final_report', 'No report generated yet.') }}</div>
+        </div>
+    </div>
+
+    <!-- Proposed Mutations -->
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span style="color:#34d399;">🔬</span> Proposed Mutations
+        </div>
+        <div class="card-body">
+            <p class="section-title">Generated by Mutation Designer Agent</p>
+            <div class="mutation-box">{{ state.get('proposed_mutations', 'No mutations proposed.') }}</div>
+        </div>
+    </div>
+
+    <!-- Agent History -->
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span style="color:#f59e0b;">🕓</span> Agent Execution History
+        </div>
+        <div class="card-body">
+            <p class="section-title">Step-by-step log of what each agent did</p>
+            {% if state.get('history') %}
+                {% for entry in state['history'] %}
+                    {% if 'Planner' in entry %}
+                        <div class="history-item planner">
+                            <span class="agent-icon icon-planner">P</span>{{ entry }}
+                        </div>
+                    {% elif 'Mutation' in entry %}
+                        <div class="history-item mutation">
+                            <span class="agent-icon icon-mutation">M</span>{{ entry }}
+                        </div>
+                    {% elif 'Critic' in entry %}
+                        <div class="history-item critic">
+                            <span class="agent-icon icon-critic">C</span>{{ entry }}
+                        </div>
+                    {% elif 'Reporter' in entry %}
+                        <div class="history-item reporter">
+                            <span class="agent-icon icon-reporter">R</span>{{ entry }}
+                        </div>
+                    {% else %}
+                        <div class="history-item">
+                            <span class="agent-icon icon-default">~</span>{{ entry }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No history recorded.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Raw Sequence -->
+    <div class="card mb-5">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span style="color:#a78bfa;">🧪</span> Input Sequence
+        </div>
+        <div class="card-body">
+            <p class="section-title">Original sequence submitted for analysis</p>
+            <div style="background:#12151f; border-radius:8px; padding:16px; font-family:monospace; font-size:0.82rem; color:#a0a8c0; word-break:break-all; line-height:1.8;">
+                {{ state.get('original_sequence', 'N/A') }}
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <a href="/" class="btn-back">← Run Another Analysis</a>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

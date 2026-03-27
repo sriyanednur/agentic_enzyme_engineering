@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ACE | Enzyme Engineering Planner</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0d0d1a; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+    nav {
+      background: #12122a;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2a4a;
+    }
+    nav .logo { font-size: 1.2rem; font-weight: 700; color: #a78bfa; }
+
+    .container { max-width: 900px; margin: 3rem auto; padding: 0 2rem; }
+
+    .form-card {
+      background: #12122a;
+      border: 1px solid #2a2a4a;
+      border-radius: 16px;
+      padding: 2rem;
+    }
+
+    textarea {
+      width: 100%; height: 140px;
+      background: #1a1a35; border: 1px solid #3a3a5a;
+      border-radius: 8px; color: #e0e0e0;
+      padding: 0.75rem; font-family: monospace; font-size: 0.85rem;
+      resize: vertical;
+    }
+    select {
+      width: 100%; padding: 0.75rem;
+      background: #1a1a35; border: 1px solid #3a3a5a;
+      border-radius: 8px; color: #e0e0e0; font-size: 1rem;
+      margin-top: 1rem;
+    }
+    label { display: block; margin: 1rem 0 0.4rem; color: #a0a0c0; font-size: 0.85rem; }
+
+    button#run-btn {
+      width: 100%; margin-top: 1.5rem; padding: 1rem;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 10px;
+      color: white; font-size: 1.1rem; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    button#run-btn:hover { opacity: 0.9; }
+    button#run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Loading overlay */
+    #loading-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(13, 13, 26, 0.97);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #loading-overlay.active { display: flex; }
+
+    .loading-title {
+      font-size: 1.5rem; font-weight: 700;
+      color: #a78bfa; margin-bottom: 0.5rem;
+    }
+    .loading-subtitle {
+      color: #666; font-size: 0.9rem; margin-bottom: 2.5rem;
+    }
+
+    .agent-list { width: 100%; max-width: 480px; }
+
+    .agent-row {
+      display: flex; align-items: center; gap: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      margin-bottom: 0.5rem;
+      background: #12122a;
+      border: 1px solid #2a2a4a;
+      transition: all 0.3s ease;
+    }
+    .agent-row.running {
+      border-color: #6366f1;
+      background: #1a1a3a;
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.3);
+    }
+    .agent-row.done {
+      border-color: #22c55e;
+      background: #0f2a1a;
+    }
+
+    .agent-icon { font-size: 1.4rem; width: 2rem; text-align: center; }
+
+    .agent-info { flex: 1; }
+    .agent-name { font-weight: 600; font-size: 0.95rem; }
+    .agent-desc { font-size: 0.75rem; color: #666; }
+
+    .agent-status { font-size: 1.2rem; }
+
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid #3a3a5a;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-bar-wrap {
+      width: 100%; max-width: 480px;
+      background: #1a1a35; border-radius: 99px;
+      height: 6px; margin-bottom: 2rem; overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🧬 ACE | Enzyme Engineering Planner</div>
+</nav>
+
+<div class="container">
+  <div class="form-card">
+    <h2 style="margin-bottom:1rem;">Run Agent Pipeline</h2>
+    <form id="pipeline-form">
+      <label>Protein Sequence (FASTA or raw)</label>
+      <textarea name="sequence" placeholder=">sp|P69905|HBA_HUMAN&#10;MNLSPADKTNVKAAWGKVGAHAGEYGAEALER..."></textarea>
+
+      <label>Engineering Goal</label>
+      <select name="goal">
+        <option value="thermostability">🔥 Improve Thermostability</option>
+        <option value="solubility">💧 Improve Solubility</option>
+        <option value="activity">⚡ Improve Catalytic Activity</option>
+        <option value="specificity">🎯 Shift Substrate Specificity</option>
+      </select>
+
+      <button type="submit" id="run-btn">▶ Run Agent Pipeline</button>
+    </form>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay">
+  <div class="loading-title">🤖 Agent Pipeline Running</div>
+  <div class="loading-subtitle">Agents are working — this takes 1-3 minutes</div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <div class="agent-list" id="agent-list">
+    <div class="agent-row" id="row-planner">
+      <div class="agent-icon">🧠</div>
+      <div class="agent-info">
+        <div class="agent-name">Planner Agent</div>
+        <div class="agent-desc">Decides which agent to call next</div>
+      </div>
+      <div class="agent-status" id="status-planner">⏳</div>
+    </div>
+    <div class="agent-row" id="row-sequence_analyzer">
+      <div class="agent-icon">🔬</div>
+      <div class="agent-info">
+        <div class="agent-name">Sequence Analyzer</div>
+        <div class="agent-desc">Analyzes amino acid sequence</div>
+      </div>
+      <div class="agent-status" id="status-sequence_analyzer">⏳</div>
+    </div>
+    <div class="agent-row" id="row-functional_annotator">
+      <div class="agent-icon">📋</div>
+      <div class="agent-info">
+        <div class="agent-name">Functional Annotator</div>
+        <div class="agent-desc">Queries InterPro for domains</div>
+      </div>
+      <div class="agent-status" id="status-functional_annotator">⏳</div>
+    </div>
+    <div class="agent-row" id="row-structure_predictor">
+      <div class="agent-icon">🏗️</div>
+      <div class="agent-info">
+        <div class="agent-name">Structure Predictor</div>
+        <div class="agent-desc">Runs ESMFold for 3D structure</div>
+      </div>
+      <div class="agent-status" id="status-structure_predictor">⏳</div>
+    </div>
+    <div class="agent-row" id="row-property_evaluator">
+      <div class="agent-icon">📊</div>
+      <div class="agent-info">
+        <div class="agent-name">Property Evaluator</div>
+        <div class="agent-desc">Predicts thermostability & solubility</div>
+      </div>
+      <div class="agent-status" id="status-property_evaluator">⏳</div>
+    </div>
+    <div class="agent-row" id="row-mutation_designer">
+      <div class="agent-icon">🧬</div>
+      <div class="agent-info">
+        <div class="agent-name">Mutation Designer</div>
+        <div class="agent-desc">Designs optimal mutations via DeepSeek</div>
+      </div>
+      <div class="agent-status" id="status-mutation_designer">⏳</div>
+    </div>
+    <div class="agent-row" id="row-critic">
+      <div class="agent-icon">✅</div>
+      <div class="agent-info">
+        <div class="agent-name">Critic Agent</div>
+        <div class="agent-desc">Reviews and validates mutations</div>
+      </div>
+      <div class="agent-status" id="status-critic">⏳</div>
+    </div>
+    <div class="agent-row" id="row-reporter">
+      <div class="agent-icon">📝</div>
+      <div class="agent-info">
+        <div class="agent-name">Reporter Agent</div>
+        <div class="agent-desc">Compiles final lab notebook report</div>
+      </div>
+      <div class="agent-status" id="status-reporter">⏳</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const AGENTS = [
+    "planner", "sequence_analyzer", "functional_annotator",
+    "structure_predictor", "property_evaluator",
+    "mutation_designer", "critic", "reporter"
+  ];
+
+  document.getElementById("pipeline-form").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    document.getElementById("loading-overlay").classList.add("active");
+    document.getElementById("run-btn").disabled = true;
+
+    const evtSource = new EventSource("/run_stream?" + new URLSearchParams(formData).toString());
+
+    // Note: EventSource only supports GET, so we use fetch + ReadableStream instead
+    evtSource.close();
+
+    // Use fetch with streaming
+    fetch("/run_stream", {
+      method: "POST",
+      body: formData
+    }).then(response => {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let doneAgents = 0;
+
+      function read() {
+        reader.read().then(({ done, value }) => {
+          if (done) return;
+
+          const text = decoder.decode(value);
+          const lines = text.split("\n").filter(l => l.startsWith("data:"));
+
+          lines.forEach(line => {
+            try {
+              const data = JSON.parse(line.replace("data: ", ""));
+              const agent = data.agent;
+              const status = data.status;
+
+              if (agent === "done") {
+                window.location.href = "/results";
+                return;
+              }
+
+              const row = document.getElementById("row-" + agent);
+              const statusEl = document.getElementById("status-" + agent);
+
+              if (row && statusEl) {
+                if (status === "running") {
+                  row.classList.add("running");
+                  statusEl.innerHTML = '<div class="spinner"></div>';
+                } else if (status === "done") {
+                  row.classList.remove("running");
+                  row.classList.add("done");
+                  statusEl.innerHTML = "✅";
+                  doneAgents++;
+                  document.getElementById("progress-bar").style.width =
+                    Math.min((doneAgents / AGENTS.length) * 100, 100) + "%";
+                }
+              }
+            } catch(err) {}
+          });
+
+          read();
+        });
+      }
+      read();
+    });
+  });
+</script>
+
+</body>
+</html>
