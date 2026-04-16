@@ -7,12 +7,16 @@ load_dotenv()  # Load environment variables from .env file
 import os
 import copy
 import json
+import hashlib
 import requests
 import time
 from flask import Flask, render_template, request, jsonify, Response, stream_with_context, redirect
 
 
 app = Flask(__name__)
+
+INTERPRO_CACHE_DIR = os.path.join(os.path.dirname(__file__), ".cache", "interpro")
+os.makedirs(INTERPRO_CACHE_DIR, exist_ok=True)
 
 # ─────────────────────────────────────────────
 # AGENT METADATA (used by SSE stream & UI)
@@ -116,6 +120,13 @@ def log(state: dict, agent: str, message: str):
 
 def tool_interpro(sequence):
     """Query InterPro API for domain and functional annotation."""
+    seq_hash = hashlib.sha256(sequence.encode()).hexdigest()
+    cache_file = os.path.join(INTERPRO_CACHE_DIR, f"{seq_hash}.json")
+    if os.path.exists(cache_file):
+        print("--- InterPro cache hit, skipping API call ---")
+        with open(cache_file) as f:
+            return json.load(f)
+
     print("--- Calling InterPro API ---")
     try:
         submit_url = "https://www.ebi.ac.uk/Tools/services/rest/iprscan5/run"
@@ -157,6 +168,8 @@ def tool_interpro(sequence):
                 })
 
         print(f"Found {len(domains)} domain annotations.")
+        with open(cache_file, "w") as f:
+            json.dump(domains, f)
         return domains
 
     except Exception as e:
